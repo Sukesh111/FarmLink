@@ -101,6 +101,17 @@
   cursor: pointer;
 }
 
+/* The same button is also a router link on the market card. */
+a.market-btn {
+  display: inline-block;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+a.market-btn:hover {
+  background: #1c5333;
+}
+
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -407,4 +418,12 @@
 .farmer-logout-button:hover {
   background: #287A4B;
   color: #ffffff;
+}
+button.farmer-logout-button {
+  cursor: pointer;
+}
+
+/* Keep the account block clear of the fixed language button. */
+.shared-sidebar-footer {
+  padding-bottom: 56px;
 }

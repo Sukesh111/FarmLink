@@ -422,6 +422,14 @@
   font-size: 11px;
 }
 
+.consumer-product-price-note {
+  margin: 4px 0 0;
+  color: #87938a;
+  font-size: 10px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
 .consumer-view-button {
   padding: 9px 12px;
   border: none;
@@ -480,7 +488,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 25px;
-  margin-top: 55px;
+  margin-top: 26px;
   padding: 32px 38px;
   border: 1px solid #dcebdd;
   border-radius: 17px;
@@ -1195,4 +1203,158 @@
   .buyer-order-card {
     padding: 14px;
   }
+}
+
+/* OUR FARMERS */
+
+.consumer-farmers-list {
+  margin-top: 26px;
+  padding: 30px;
+  background: #ffffff;
+  border: 1px solid #dcebdd;
+  border-radius: 17px;
+}
+
+.consumer-farmers-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.consumer-farmers-heading h2 {
+  color: #174b32;
+  font-size: 23px;
+  margin: 0 0 7px;
+}
+
+.consumer-farmers-heading p {
+  color: #647469;
+  font-size: 13px;
+  margin: 0;
+}
+
+.consumer-farmers-count {
+  padding: 7px 12px;
+  border-radius: 30px;
+  background: #e7f2e9;
+  color: #287a4b;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  white-space: nowrap;
+}
+
+.consumer-farmers-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.consumer-farmer-card {
+  display: flex;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid #e3eee4;
+  border-radius: 14px;
+  background: #fbfdfb;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.consumer-farmer-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(23, 75, 50, 0.09);
+}
+
+.consumer-farmer-photo {
+  width: 74px;
+  height: 74px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 2px solid #dcebdd;
+}
+
+.consumer-farmer-body {
+  min-width: 0;
+}
+
+.consumer-farmer-body h3 {
+  color: #174b32;
+  font-size: 15px;
+  margin: 0 0 4px;
+}
+
+.consumer-farmer-village {
+  color: #78877c;
+  font-size: 11.5px;
+  margin: 0 0 9px;
+}
+
+.consumer-farmer-crops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.consumer-farmer-crops span {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #eaf4e9;
+  color: #34714a;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.consumer-farmer-contact {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.consumer-farmer-contact a {
+  color: #287a4b;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.consumer-farmer-contact a:hover {
+  text-decoration: underline;
+}
+
+.consumer-farmer-contact small {
+  color: #89958c;
+  font-size: 10.5px;
+}
+
+.consumer-farmer-verified {
+  margin: 8px 0 0;
+  color: #2c8b52;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+@media (max-width: 1050px) {
+  .consumer-farmers-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .consumer-farmers-list {
+    padding: 20px;
+  }
+
+  .consumer-farmers-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+button.consumer-logout {
+  background: transparent;
+  cursor: pointer;
 }

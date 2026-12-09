@@ -1,7 +1,8 @@
 
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import "./DashboardLayout.css";
+import { clearSession, currentUser } from "../auth/session";
 
 const navigation = [
   { label: "Overview", path: "/farmer-dashboard", icon: "▦" },
@@ -12,6 +13,14 @@ const navigation = [
 ];
 
 function DashboardLayout({ activePage, children }) {
+  const navigate = useNavigate();
+  const user = currentUser();
+
+  function handleLogout() {
+    clearSession();
+    navigate("/");
+  }
+
   return (
     <div className="dashboard-layout">
       <aside className="shared-sidebar">
@@ -39,6 +48,16 @@ function DashboardLayout({ activePage, children }) {
           <span>🌿</span>
           <p>Growing better opportunities together.</p>
           <small>FarmLink Platform</small>
+
+          {user && (
+            <div className="shared-account">
+              <strong>{user.name}</strong>
+              <small>{user.email}</small>
+              <button type="button" onClick={handleLogout}>
+                Logout ↗
+              </button>
+            </div>
+          )}
         </div>
       </aside>
 

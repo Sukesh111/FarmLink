@@ -119,3 +119,44 @@
     font-size: 12px;
   }
 }
+
+.shared-account {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.shared-account strong {
+  color: #ffffff;
+  font-size: 13px;
+}
+
+.shared-account small {
+  color: #bfd8c7;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.shared-account button {
+  align-self: flex-start;
+  margin-top: 8px;
+  padding: 7px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 7px;
+  background: transparent;
+  color: #ffffff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.shared-account button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Keep the account block clear of the fixed language button. */
+.shared-sidebar-footer {
+  padding-bottom: 56px;
+}

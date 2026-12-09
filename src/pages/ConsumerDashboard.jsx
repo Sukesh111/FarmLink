@@ -1,14 +1,31 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import "./ConsumerDashboard.css";
 import ProductDetails from "../components/ProductDetails";
+import api from "../api/client";
+import { clearSession, currentUser } from "../auth/session";
 
+function formatMoney(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return "0";
+  return number.toFixed(2).replace(/\.00$/, "");
+}
+
+/**
+ * All 19 commodities of the market workbook.
+ * `commodity` links a product to the daily price data, so the card shows the
+ * cheapest market price of the latest date (see Daily Prices in the workbook).
+ * `price` is the same value as a fallback when the API is not reachable.
+ * Milk is the Nandini 500 ml pouch at the KMF retail price of 1 Nov 2026.
+ */
 const products = [
   {
     id: 1,
     name: "Fresh Tomatoes",
+    commodity: "Tomato",
     category: "Vegetables",
-    price: 24,
+    price: 38.7,
+    source: "Zepto",
     unit: "kg",
     location: "Bengaluru",
     farmer: "Green Valley Farms",
@@ -19,8 +36,10 @@ const products = [
   {
     id: 2,
     name: "Red Onions",
+    commodity: "Onion",
     category: "Vegetables",
-    price: 30,
+    price: 40.4,
+    source: "JioMart",
     unit: "kg",
     location: "Mysuru",
     farmer: "Nature's Basket",
@@ -31,8 +50,10 @@ const products = [
   {
     id: 3,
     name: "Fresh Potatoes",
+    commodity: "Potato",
     category: "Vegetables",
-    price: 22,
+    price: 25.04,
+    source: "JioMart",
     unit: "kg",
     location: "Hassan",
     farmer: "Annapurna Farms",
@@ -42,50 +63,303 @@ const products = [
   },
   {
     id: 4,
-    name: "Sweet Oranges",
-    category: "Fruits",
-    price: 65,
-    unit: "kg",
-    location: "Bengaluru",
-    farmer: "Sunrise Orchards",
-    image:
-      "https://images.unsplash.com/photo-1547514701-42782101795e?w=600",
-    tag: "Fresh Harvest",
-  },
-  {
-    id: 5,
-    name: "Fresh Apples",
-    category: "Fruits",
-    price: 120,
-    unit: "kg",
-    location: "Mysuru",
-    farmer: "Hilltop Produce",
-    image:
-      "https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=600",
-    tag: "Popular",
-  },
-  {
-    id: 6,
-    name: "Wheat Grains",
+    name: "Basmati Rice",
+    commodity: "Rice",
     category: "Grains",
-    price: 35,
+    price: 43.02,
+    source: "Local Stores",
     unit: "kg",
     location: "Hassan",
     farmer: "Harvest Fields",
-    image:
-      "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=600",
-    tag: "Quality Produce",
+    image: "/products/rice.jpg",
+    tag: "Premium Staple",
+  },
+  {
+    id: 5,
+    name: "Whole Wheat",
+    commodity: "Wheat",
+    category: "Grains",
+    price: 28.59,
+    source: "Local Stores",
+    unit: "kg",
+    location: "Mysuru",
+    farmer: "Green Valley Farms",
+    image: "/products/wheat.jpg",
+    tag: "Farm Fresh",
+  },
+  {
+    id: 6,
+    name: "Wheat Atta",
+    commodity: "Atta (Wheat)",
+    category: "Grains",
+    price: 34.77,
+    source: "Local Stores",
+    unit: "kg",
+    location: "Bengaluru",
+    farmer: "Annapurna Farms",
+    image: "/products/atta.jpg",
+    tag: "Daily Essential",
+  },
+  {
+    id: 7,
+    name: "Tur / Arhar Dal",
+    commodity: "Tur / Arhar Dal",
+    category: "Pulses",
+    price: 114.48,
+    source: "Local Stores",
+    unit: "kg",
+    location: "Mysuru",
+    farmer: "Nature's Basket",
+    image: "/products/tur-dal.jpg",
+    tag: "Kitchen Staple",
+  },
+  {
+    id: 8,
+    name: "Chana Dal",
+    commodity: "Chana Dal",
+    category: "Pulses",
+    price: 81.91,
+    source: "Local Stores",
+    unit: "kg",
+    location: "Hassan",
+    farmer: "Harvest Fields",
+    image: "/products/chana-dal.jpg",
+    tag: "Protein Rich",
+  },
+  {
+    id: 9,
+    name: "Moong Dal",
+    commodity: "Moong Dal",
+    category: "Pulses",
+    price: 104.1,
+    source: "Local Stores",
+    unit: "kg",
+    location: "Bengaluru",
+    farmer: "Green Valley Farms",
+    image: "/products/moong-dal.jpg",
+    tag: "Light & Easy",
+  },
+  {
+    id: 10,
+    name: "Urad Dal",
+    commodity: "Urad Dal",
+    category: "Pulses",
+    price: 114.09,
+    source: "Local Stores",
+    unit: "kg",
+    location: "Mysuru",
+    farmer: "Hilltop Produce",
+    image: "/products/urad-dal.jpg",
+    tag: "Popular",
+  },
+  {
+    id: 11,
+    name: "Masoor Dal",
+    commodity: "Masoor Dal",
+    category: "Pulses",
+    price: 83.5,
+    source: "Local Stores",
+    unit: "kg",
+    location: "Hassan",
+    farmer: "Annapurna Farms",
+    image: "/products/masoor-dal.jpg",
+    tag: "Quick Cook",
+  },
+  {
+    id: 12,
+    name: "White Sugar",
+    commodity: "Sugar",
+    category: "Pantry",
+    price: 55.62,
+    source: "JioMart",
+    unit: "kg",
+    location: "Bengaluru",
+    farmer: "Harvest Fields",
+    image: "/products/sugar.jpg",
+    tag: "Fine Grain",
+  },
+  {
+    id: 13,
+    name: "Jaggery (Gur)",
+    commodity: "Gur (Jaggery)",
+    category: "Pantry",
+    price: 61.44,
+    source: "Local Stores",
+    unit: "kg",
+    location: "Mysuru",
+    farmer: "Nature's Basket",
+    image: "/products/jaggery.jpg",
+    tag: "Traditional",
+  },
+  {
+    id: 14,
+    name: "Nandini Toned Milk",
+    commodity: null,
+    category: "Dairy",
+    price: 27,
+    source: "Nandini · KMF",
+    unit: "500 ml pouch",
+    location: "Bengaluru",
+    farmer: "Karnataka Milk Federation",
+    image: "/products/milk.jpg",
+    tag: "Nandini",
+  },
+  {
+    id: 15,
+    name: "Sunflower Oil",
+    commodity: "Sunflower Oil",
+    category: "Oils",
+    price: 187.38,
+    source: "JioMart",
+    unit: "litre",
+    location: "Bengaluru",
+    farmer: "Sunrise Orchards",
+    image: "/products/sunflower-oil.jpg",
+    tag: "Refined",
+  },
+  {
+    id: 16,
+    name: "Mustard Oil",
+    commodity: "Mustard Oil",
+    category: "Oils",
+    price: 196.01,
+    source: "JioMart",
+    unit: "litre",
+    location: "Mysuru",
+    farmer: "Hilltop Produce",
+    image: "/products/mustard-oil.jpg",
+    tag: "Kachi Ghani",
+  },
+  {
+    id: 17,
+    name: "Groundnut Oil",
+    commodity: "Groundnut Oil",
+    category: "Oils",
+    price: 203.03,
+    source: "JioMart",
+    unit: "litre",
+    location: "Hassan",
+    farmer: "Green Valley Farms",
+    image: "/products/groundnut-oil.jpg",
+    tag: "Cold Pressed",
+  },
+  {
+    id: 18,
+    name: "Assam Tea",
+    commodity: "Tea",
+    category: "Pantry",
+    price: 274.24,
+    source: "JioMart",
+    unit: "kg",
+    location: "Bengaluru",
+    farmer: "Harvest Fields",
+    image: "/products/tea.jpg",
+    tag: "Strong Brew",
+  },
+  {
+    id: 19,
+    name: "Iodised Salt",
+    commodity: "Salt (Iodised)",
+    category: "Pantry",
+    price: 24.52,
+    source: "JioMart",
+    unit: "kg",
+    location: "Mysuru",
+    farmer: "Nature's Basket",
+    image: "/products/salt.jpg",
+    tag: "Daily Use",
+  },
+];
+
+/**
+ * Verified farmers who sell on FarmLink.
+ * Replace these records and photos with the real farmer data before launch.
+ */
+const farmers = [
+  {
+    id: 1,
+    name: "Ramesh Gowda",
+    village: "Devanahalli, Bengaluru Rural",
+    crops: ["Tomato", "Onion"],
+    phone: "+91 98450 21736",
+    land: "4 acres",
+    since: "2019",
+    photo: "/farmers/farmer-1.jpg",
+  },
+  {
+    id: 2,
+    name: "Savitha Bai",
+    village: "Hoskote, Bengaluru Rural",
+    crops: ["Tomato", "Potato"],
+    phone: "+91 97400 83619",
+    land: "2.5 acres",
+    since: "2020",
+    photo: "/farmers/farmer-2.jpg",
+  },
+  {
+    id: 3,
+    name: "Manoj Kumar S.",
+    village: "Mandya",
+    crops: ["Rice", "Wheat"],
+    phone: "+91 96323 48115",
+    land: "6 acres",
+    since: "2018",
+    photo: "/farmers/farmer-3.jpg",
+  },
+  {
+    id: 4,
+    name: "Basavaraju H. N.",
+    village: "Sakleshpur, Hassan",
+    crops: ["Potato", "Groundnut Oil"],
+    phone: "+91 94483 62190",
+    land: "3 acres",
+    since: "2017",
+    photo: "/farmers/farmer-4.jpg",
+  },
+  {
+    id: 5,
+    name: "Jayamma H.",
+    village: "Sagar, Shivamogga",
+    crops: ["Tur / Arhar Dal", "Moong Dal"],
+    phone: "+91 94496 27384",
+    land: "2 acres",
+    since: "2021",
+    photo: "/farmers/farmer-5.jpg",
+  },
+  {
+    id: 6,
+    name: "Shivappa B. H.",
+    village: "Koppa, Chikmagalur",
+    crops: ["Tea", "Milk"],
+    phone: "+91 94482 15609",
+    land: "5 acres",
+    since: "2016",
+    photo: "/farmers/farmer-6.jpg",
   },
 ];
 
 const categories = [
   { name: "All", icon: "🌱" },
   { name: "Vegetables", icon: "🥬" },
-  { name: "Fruits", icon: "🍎" },
   { name: "Grains", icon: "🌾" },
+  { name: "Pulses", icon: "🫘" },
+  { name: "Dairy", icon: "🥛" },
+  { name: "Oils", icon: "🫗" },
+  { name: "Pantry", icon: "🧂" },
 ];
 
+function formatPrice(value) {
+  if (!Number.isFinite(value)) return "—";
+  return Number.isInteger(value) ? String(value) : value.toFixed(2);
+}
+
 function ConsumerDashboard() {
+  const navigate = useNavigate();
+
+  function handleLogout() {
+    clearSession();
+    navigate("/");
+  }
 
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
@@ -95,19 +369,141 @@ function ConsumerDashboard() {
   const [lastOrder, setLastOrder] = useState(null);
   const [showOrders, setShowOrders] = useState(false);
 
-  const [orders, setOrders] = useState(() => {
-  return JSON.parse(
-    localStorage.getItem("farmLinkOrders") || "[]"
-  );
-});
+const [orders, setOrders] = useState([]);
+
+const user = currentUser();
 
 const [customerDetails, setCustomerDetails] = useState({
-  name: "",
-  phone: "",
-  address: "",
+  name: user?.name || "",
+  phone: user?.phone || "",
+  address: user?.address || "",
 });
 
 const [cart, setCart] = useState([]);
+const [livePrices, setLivePrices] = useState({});
+
+// The cart and the order list come from the database.
+const cartLoaded = useRef(false);
+useEffect(() => {
+  let cancelled = false;
+
+  api
+    .getCart()
+    .then((data) => {
+      if (cancelled) return;
+      setCart(
+        (data.items || []).map((item) => ({
+          id: item.productId,
+          name: item.name,
+          price: item.price,
+          unit: item.unit,
+          image: item.image,
+          quantity: item.quantity,
+        }))
+      );
+    })
+    .catch(() => {})
+    .finally(() => {
+      cartLoaded.current = true;
+    });
+
+  api
+    .listOrders()
+    .then((data) => {
+      if (cancelled) return;
+      setOrders(
+        (data.orders || []).map((order) => ({
+          ...order,
+          orderDate: new Date(order.orderDate).toLocaleString(),
+          items: (order.items || []).map((item) => ({
+            ...item,
+            id: item.productId,
+          })),
+        }))
+      );
+    })
+    .catch(() => {});
+
+  return () => {
+    cancelled = true;
+  };
+}, []);
+
+// Save the cart in the database after each change.
+useEffect(() => {
+  if (!cartLoaded.current) return;
+
+  const timer = setTimeout(() => {
+    api
+      .saveCart(
+        cart.map((item) => ({
+          productId: item.id,
+          name: item.name,
+          price: item.price,
+          unit: item.unit,
+          quantity: item.quantity,
+          image: item.image,
+        }))
+      )
+      .catch(() => {});
+  }, 500);
+
+  return () => clearTimeout(timer);
+}, [cart]);
+
+// Latest market prices from the API (same data as the workbook).
+useEffect(() => {
+  let cancelled = false;
+
+  api
+    .latestPrices()
+    .then((data) => {
+      if (cancelled) return;
+      const names = new Map(
+        (data.sources || []).map((source) => [
+          source.key,
+          source.isGovt
+            ? "Govt benchmark"
+            : source.displayName || source.name,
+        ])
+      );
+      const next = {};
+
+      for (const row of data.rows || []) {
+        const offers = Object.entries(row.prices || {}).filter(
+          ([, value]) => typeof value === "number" && value > 0
+        );
+        if (!offers.length) continue;
+        const [key, value] = offers.reduce((min, offer) =>
+          offer[1] < min[1] ? offer : min
+        );
+        next[row.commodity] = {
+          price: value,
+          source: names.get(key) || key,
+          date: data.date || null,
+        };
+      }
+
+      setLivePrices(next);
+    })
+    .catch(() => {
+      // Keep the workbook fallback prices.
+    });
+
+  return () => {
+    cancelled = true;
+  };
+}, []);
+
+const catalogue = products.map((product) => {
+  const live = product.commodity ? livePrices[product.commodity] : null;
+  if (!live) return product;
+  return {
+    ...product,
+    price: live.price,
+    source: live.source,
+  };
+});
 
 
 const handleAddToCart = (product) => {
@@ -152,7 +548,7 @@ const cartTotal = cart.reduce(
   (total, item) => total + item.price * item.quantity,
   0
 );
-const handlePlaceOrder = (e) => {
+const handlePlaceOrder = async (e) => {
   e.preventDefault();
 
   if (cart.length === 0) {
@@ -160,31 +556,36 @@ const handlePlaceOrder = (e) => {
     return;
   }
 
-  const newOrder = {
-    orderId: "FL" + Date.now(),
-    customer: customerDetails,
-    items: [...cart],
-    total: cartTotal,
-    orderDate: new Date().toLocaleString(),
-    status: "Order Placed",
-  };
+  try {
+    const data = await api.createOrder({
+      items: cart,
+      customer: customerDetails,
+    });
 
-  const updatedOrders = [...orders, newOrder];
+    const savedOrder = data.order;
 
-setOrders(updatedOrders);
+    setOrders((previous) => [
+      ...previous,
+      {
+        ...savedOrder,
+        orderDate: new Date(savedOrder.orderDate).toLocaleString(),
+        items: (savedOrder.items || []).map((item) => ({
+          ...item,
+          id: item.productId,
+        })),
+      },
+    ]);
 
-localStorage.setItem(
-  "farmLinkOrders",
-  JSON.stringify(updatedOrders)
-);
-
-  setLastOrder(newOrder);
-  setCart([]);
-  setShowCheckout(false);
+    setLastOrder({ ...savedOrder, items: [...cart] });
+    setCart([]);
+    setShowCheckout(false);
+  } catch (error) {
+    alert(error.message || "Could not place the order. Please try again.");
+  }
 };
 
 
-  const filteredProducts = products.filter((product) => {
+  const filteredProducts = catalogue.filter((product) => {
     const matchesSearch =
       product.name.toLowerCase().includes(search.toLowerCase()) ||
       product.farmer.toLowerCase().includes(search.toLowerCase()) ||
@@ -232,9 +633,13 @@ localStorage.setItem(
 </button>
 
     {/* Logout */}
-    <Link to="/" className="consumer-logout">
+    <button
+      type="button"
+      className="consumer-logout"
+      onClick={handleLogout}
+    >
       Logout ↗
-    </Link>
+    </button>
 
   </div>
 </nav>
@@ -362,7 +767,7 @@ localStorage.setItem(
 
                     <div className="consumer-product-bottom">
                       <div>
-                        <strong>₹{product.price}</strong>
+                        <strong>₹{formatPrice(product.price)}</strong>
                         <small> / {product.unit}</small>
                       </div>
 
@@ -395,8 +800,58 @@ localStorage.setItem(
         </section>
 
         {/* FARMER CONNECTION SECTION */}
-        <section className="consumer-farmer-section" id="farmers">
-          <div>
+        <section className="consumer-farmers-list" id="farmers">
+          <div className="consumer-farmers-heading">
+            <div>
+              <h2>Our Farmers</h2>
+              <p>Verified farmers in the FarmLink network.</p>
+            </div>
+            <span className="consumer-farmers-count">
+              {farmers.length} VERIFIED
+            </span>
+          </div>
+
+          <div className="consumer-farmers-grid">
+            {farmers.map((farmer) => (
+              <article className="consumer-farmer-card" key={farmer.id}>
+                <img
+                  className="consumer-farmer-photo"
+                  src={farmer.photo}
+                  alt={`${farmer.name}, farmer from ${farmer.village}`}
+                />
+
+                <div className="consumer-farmer-body">
+                  <h3>{farmer.name}</h3>
+                  <p className="consumer-farmer-village">
+                    📍 {farmer.village}
+                  </p>
+
+                  <div className="consumer-farmer-crops">
+                    {farmer.crops.map((crop) => (
+                      <span key={crop}>{crop}</span>
+                    ))}
+                  </div>
+
+                  <div className="consumer-farmer-contact">
+                    <a href={`tel:${farmer.phone.replace(/\s/g, "")}`}>
+                      {farmer.phone}
+                    </a>
+                    <small>
+                      {farmer.land} · Farming since {farmer.since}
+                    </small>
+                  </div>
+
+                  <p className="consumer-farmer-verified">
+                    ✓ Verified farmer
+                  </p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="consumer-farmer-section">
+          <div className="consumer-farmer-intro">
             <span>GROWING TOGETHER</span>
             <h2>Supporting farmers. Bringing freshness closer.</h2>
             <p>
@@ -479,13 +934,13 @@ localStorage.setItem(
               <span>
                 {item.name} × {item.quantity}
               </span>
-              <strong>₹{item.price * item.quantity}</strong>
+              <strong>₹{formatMoney(item.price * item.quantity)}</strong>
             </div>
           ))}
 
           <div className="checkout-total">
             <strong>Total Amount</strong>
-            <strong>₹{cartTotal}</strong>
+            <strong>₹{formatMoney(cartTotal)}</strong>
           </div>
         </div>
 
@@ -518,7 +973,7 @@ localStorage.setItem(
           Customer: <strong>{lastOrder.customer.name}</strong>
         </p>
         <p>
-          Total: <strong>₹{lastOrder.total}</strong>
+          Total: <strong>₹{formatMoney(lastOrder.total)}</strong>
         </p>
         <p>
           Status: <strong>{lastOrder.status}</strong>
@@ -587,7 +1042,7 @@ localStorage.setItem(
                       {item.name} × {item.quantity}
                     </span>
                     <strong>
-                      ₹{item.price * item.quantity}
+                      ₹{formatMoney(item.price * item.quantity)}
                     </strong>
                   </div>
                 ))}
@@ -595,7 +1050,7 @@ localStorage.setItem(
 
               <div className="buyer-order-bottom">
                 <span>Total Amount</span>
-                <strong>₹{order.total}</strong>
+                <strong>₹{formatMoney(order.total)}</strong>
               </div>
 
               <div className="buyer-delivery-details">
@@ -674,7 +1129,7 @@ localStorage.setItem(
                 </div>
 
                 <strong>
-                  ₹{item.price * item.quantity}
+                  ₹{formatMoney(item.price * item.quantity)}
                 </strong>
               </div>
             ))}
@@ -682,7 +1137,7 @@ localStorage.setItem(
 
           <div className="cart-summary">
             <h3>
-              Total: <span>₹{cartTotal}</span>
+              Total: <span>₹{formatMoney(cartTotal)}</span>
             </h3>
 
             <button

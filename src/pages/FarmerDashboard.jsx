@@ -1,23 +1,57 @@
-
-import React from "react";
+import React, { useEffect, useState } from "react";
 import DashboardLayout from "../components/DashboardLayout";
 import "./FarmerDashboard.css";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { api } from "../api/client";
+import { clearSession, currentUser } from "../auth/session";
 
-const stats = [
-  { title: "Listed Crops", value: "12", icon: "🌾" },
-  { title: "Active Offers", value: "08", icon: "🤝" },
-  { title: "Buyer Matches", value: "24", icon: "👥" },
-  { title: "Orders", value: "05", icon: "📦" }
-];
-
-const crops = [
-  { name: "Tomato", quantity: "500 kg", price: "₹24/kg", status: "Listed" },
-  { name: "Onion", quantity: "800 kg", price: "₹30/kg", status: "Listed" },
-  { name: "Potato", quantity: "600 kg", price: "₹18/kg", status: "Pending" }
+const emptyStats = [
+  { title: "Listed Crops", value: "0", icon: "🌾" },
+  { title: "Active Offers", value: "0", icon: "🤝" },
+  { title: "Buyer Matches", value: "0", icon: "👥" },
+  { title: "Orders", value: "0", icon: "📦" }
 ];
 
 function FarmerDashboard() {
+  const navigate = useNavigate();
+  const user = currentUser();
+  const [crops, setCrops] = useState([]);
+
+  // Crops come from the database, so every device shows the same list.
+  useEffect(() => {
+    let cancelled = false;
+
+    function refresh() {
+      api
+        .listCrops()
+        .then((data) => {
+          if (!cancelled) setCrops(data.crops || []);
+        })
+        .catch(() => {
+          // Keep the last list; My Crops shows the error.
+        });
+    }
+
+    refresh();
+    window.addEventListener("focus", refresh);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
+
+  function handleLogout() {
+    clearSession();
+    navigate("/");
+  }
+
+  const stats = emptyStats.map((stat) =>
+    stat.title === "Listed Crops"
+      ? { ...stat, value: String(crops.length).padStart(2, "0") }
+      : stat
+  );
+
   return (
     <DashboardLayout activePage="Overview">
 
@@ -32,17 +66,23 @@ function FarmerDashboard() {
           <div className="profile">
 
             <span>🔔</span>
-            <span className="avatar">F</span>
-            <span>Farmer</span>
-                                  <Link to="/" className="farmer-logout-button">
-  <span>↪</span> Logout
-</Link>
+            <span className="avatar">
+              {(user?.name || "Farmer").charAt(0).toUpperCase()}
+            </span>
+            <span>{user?.name || "Farmer"}</span>
+            <button
+              type="button"
+              className="farmer-logout-button"
+              onClick={handleLogout}
+            >
+              <span>↪</span> Logout
+            </button>
           </div>
         </header>
 
         <section className="welcome-section">
           <div>
-            <h1>Welcome back, Farmer! 👋</h1>
+            <h1>Welcome back, {user?.name || "Farmer"}! 👋</h1>
             <p>
               Here's an overview of your agricultural marketplace.
             </p>
@@ -69,24 +109,36 @@ function FarmerDashboard() {
           <div className="content-card crops-card">
             <div className="card-heading">
               <h3>My Listed Crops</h3>
-              <a href="#crops">View All</a>
+              <Link to="/my-crops">View All</Link>
             </div>
 
-            {crops.map((crop) => (
-              <div className="crop-row" key={crop.name}>
+            {crops.length === 0 ? (
+              <div className="crop-row">
                 <div>
-                  <strong>{crop.name}</strong>
-                  <p>{crop.quantity}</p>
-                </div>
-
-                <div>
-                  <strong>{crop.price}</strong>
-                  <span className="crop-status">
-                    {crop.status}
-                  </span>
+                  <strong>No crops listed yet</strong>
+                  <p>Add your first crop to see it here.</p>
                 </div>
               </div>
-            ))}
+            ) : (
+              crops.map((crop) => (
+                <div className="crop-row" key={crop.id}>
+                  <div>
+                    <strong>{crop.name}</strong>
+                    <p>
+                      {crop.quantity} {crop.unit}
+                      {crop.location ? ` · ${crop.location}` : ""}
+                    </p>
+                  </div>
+
+                  <div>
+                    <strong>₹{crop.price}/{crop.unit}</strong>
+                    <span className={`crop-status ${String(crop.status).toLowerCase()}`}>
+                      {crop.status}
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
 
           <div className="content-card market-card">
@@ -101,9 +153,9 @@ function FarmerDashboard() {
               </div>
             </div>
 
-            <button className="market-btn">
+            <Link to="/market-prices" className="market-btn">
               Explore Market Prices →
-            </button>
+            </Link>
           </div>
 
         </section>

@@ -2,37 +2,13 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import DashboardLayout from "../components/DashboardLayout";
 import "./MyCrops.css";
-
-const initialCrops = [
-  {
-    id: 1,
-    name: "Tomato",
-    quantity: 500,
-    unit: "kg",
-    price: 24,
-    location: "Bengaluru",
-    status: "Available"
-  },
-  {
-    id: 2,
-    name: "Onion",
-    quantity: 800,
-    unit: "kg",
-    price: 30,
-    location: "Mysuru",
-    status: "Available"
-  }
-];
+import { api } from "../api/client";
 
 function MyCrops() {
-  const [crops, setCrops] = useState(() => {
-    try {
-      const saved = localStorage.getItem("farmerCrops");
-      return saved ? JSON.parse(saved) : initialCrops;
-    } catch {
-      return initialCrops;
-    }
-  });
+  const [crops, setCrops] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -47,9 +23,28 @@ function MyCrops() {
 
   const [formData, setFormData] = useState(emptyForm);
 
+  // Crops come from the database, not from the browser.
   useEffect(() => {
-    localStorage.setItem("farmerCrops", JSON.stringify(crops));
-  }, [crops]);
+    let cancelled = false;
+
+    api
+      .listCrops()
+      .then((data) => {
+        if (cancelled) return;
+        setCrops(data.crops || []);
+        setError("");
+      })
+      .catch((loadError) => {
+        if (!cancelled) setError(loadError.message || "Could not load your crops.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -60,7 +55,7 @@ function MyCrops() {
     });
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
 
     if (
@@ -73,32 +68,35 @@ function MyCrops() {
       return;
     }
 
-    if (editingId !== null) {
-      setCrops(
-        crops.map((crop) =>
-          crop.id === editingId
-            ? { ...formData, id: editingId,
-                quantity: Number(formData.quantity),
-                price: Number(formData.price),
-                status: crop.status }
-            : crop
-        )
-      );
-    } else {
-      const newCrop = {
-        ...formData,
-        id: Date.now(),
-        quantity: Number(formData.quantity),
-        price: Number(formData.price),
-        status: "Available"
-      };
+    const payload = {
+      name: formData.name.trim(),
+      quantity: Number(formData.quantity),
+      unit: formData.unit,
+      price: Number(formData.price),
+      location: formData.location.trim()
+    };
 
-      setCrops([...crops, newCrop]);
+    setSaving(true);
+    try {
+      if (editingId !== null) {
+        const data = await api.updateCrop(editingId, payload);
+        setCrops((previous) =>
+          previous.map((crop) => (crop.id === editingId ? data.crop : crop))
+        );
+      } else {
+        const data = await api.createCrop(payload);
+        setCrops((previous) => [...previous, data.crop]);
+      }
+
+      setFormData(emptyForm);
+      setShowForm(false);
+      setEditingId(null);
+      setError("");
+    } catch (saveError) {
+      alert(saveError.message || "Could not save this crop.");
+    } finally {
+      setSaving(false);
     }
-
-    setFormData(emptyForm);
-    setShowForm(false);
-    setEditingId(null);
   }
 
   function handleEdit(crop) {
@@ -114,13 +112,18 @@ function MyCrops() {
     setShowForm(true);
   }
 
-  function handleDelete(id) {
+  async function handleDelete(id) {
     const confirmed = window.confirm(
       "Are you sure you want to delete this crop listing?"
     );
 
-    if (confirmed) {
-      setCrops(crops.filter((crop) => crop.id !== id));
+    if (!confirmed) return;
+
+    try {
+      await api.deleteCrop(id);
+      setCrops((previous) => previous.filter((crop) => crop.id !== id));
+    } catch (deleteError) {
+      alert(deleteError.message || "Could not delete this crop.");
     }
   }
 
@@ -171,6 +174,8 @@ function MyCrops() {
           <p>Available Crops</p>
         </div>
       </div>
+
+      {error && <p className="login-error">{error}</p>}
 
       {showForm && (
         <form className="crop-form" onSubmit={handleSubmit}>
@@ -233,8 +238,12 @@ function MyCrops() {
           />
 
           <div className="form-actions">
-            <button type="submit" className="save-button">
-              {editingId !== null ? "Update Crop" : "Save Crop"}
+            <button type="submit" className="save-button" disabled={saving}>
+              {saving
+                ? "Saving..."
+                : editingId !== null
+                ? "Update Crop"
+                : "Save Crop"}
             </button>
 
             <button
@@ -252,7 +261,13 @@ function MyCrops() {
       <section className="crop-list-section">
         <h2>Your Produce</h2>
 
-        {crops.length === 0 ? (
+        {loading ? (
+          <div className="empty-crops">
+            <span>⏳</span>
+            <h3>Loading your crops</h3>
+            <p>This takes a moment.</p>
+          </div>
+        ) : crops.length === 0 ? (
           <div className="empty-crops">
             <span>🌱</span>
             <h3>No crops listed yet</h3>

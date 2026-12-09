@@ -1,4 +1,3 @@
-
 import React from "react";
 import {
   BrowserRouter,
@@ -18,6 +17,11 @@ import MarketPrices from "./pages/MarketPrices";
 import BuyerDiscovery from "./pages/BuyerDiscovery";
 import Orders from "./pages/Orders";
 
+// Additive widgets: price assistant chat + site-wide translator.
+import ChatWidget from "./components/ChatWidget";
+import TranslateWidget from "./components/TranslateWidget";
+import RequireAuth from "./auth/RequireAuth";
+
 function App() {
   return (
     <BrowserRouter>
@@ -30,23 +34,65 @@ function App() {
         <Route path="/farmer-login" element={<FarmerLogin />} />
         <Route path="/consumer-login" element={<ConsumerLogin />} />
 
-        {/* Farmer Portal */}
-        <Route path="/farmer-dashboard" element={<FarmerDashboard />} />
-        <Route path="/my-crops" element={<MyCrops />} />
-        <Route path="/market-prices" element={<MarketPrices />} />
-        <Route path="/find-buyers" element={<BuyerDiscovery />} />
-        <Route path="/orders" element={<Orders />} />
+        {/* Farmer Portal: needs a farmer login */}
+        <Route
+          path="/farmer-dashboard"
+          element={
+            <RequireAuth role="farmer">
+              <FarmerDashboard />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/my-crops"
+          element={
+            <RequireAuth role="farmer">
+              <MyCrops />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/market-prices"
+          element={
+            <RequireAuth role="farmer">
+              <MarketPrices />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/find-buyers"
+          element={
+            <RequireAuth role="farmer">
+              <BuyerDiscovery />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/orders"
+          element={
+            <RequireAuth role="farmer">
+              <Orders />
+            </RequireAuth>
+          }
+        />
 
-        {/* Consumer Portal */}
+        {/* Consumer Portal: needs a consumer login */}
         <Route
           path="/consumer-dashboard"
-          element={<ConsumerDashboard />}
+          element={
+            <RequireAuth role="consumer">
+              <ConsumerDashboard />
+            </RequireAuth>
+          }
         />
 
         {/* Unknown Routes */}
         <Route path="*" element={<Navigate to="/" replace />} />
 
       </Routes>
+
+      <TranslateWidget />
+      <ChatWidget />
     </BrowserRouter>
   );
 }

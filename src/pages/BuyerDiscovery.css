@@ -937,3 +937,41 @@
     grid-column: auto;
   }
 }
+
+/* Buyer contact details */
+
+.buyer-contact {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e2ece3;
+}
+
+.buyer-contact-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.buyer-contact-row span {
+  color: var(--muted-color);
+  font-size: 11px;
+  letter-spacing: 0.3px;
+}
+
+.buyer-contact-row strong,
+.buyer-contact-row a {
+  color: var(--heading-color);
+  font-size: 12.5px;
+  line-height: 1.5;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.buyer-contact-row a:hover {
+  color: var(--primary-green);
+  text-decoration: underline;
+}
